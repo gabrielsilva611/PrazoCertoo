@@ -68,6 +68,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.historicoCobranca.deleteMany({ where: { negocioId } });
+  await prisma.historicoPagamento.deleteMany({ where: { parcela: { venda: { negocioId } } } });
   await prisma.parcela.deleteMany({ where: { venda: { negocioId } } });
   await prisma.venda.deleteMany({ where: { negocioId } });
   await prisma.produto.deleteMany({ where: { negocioId } });

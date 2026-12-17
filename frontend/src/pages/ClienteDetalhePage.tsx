@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CalendarCog, Undo2, Wallet } from 'lucide-react'
+import { CalendarCog, History, Undo2, Wallet } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
 import { EditarVencimentoForm } from '../components/EditarVencimentoForm'
 import { EstatisticasFaixa } from '../components/EstatisticasFaixa'
@@ -37,6 +37,10 @@ export function ClienteDetalhePage() {
     numero: number
     vencimentoAtual: string
     descricaoVenda: string
+  } | null>(null)
+  const [historicoAberto, setHistoricoAberto] = useState<{
+    descricaoVenda: string
+    historico: NonNullable<ClienteDetalhe['vendas'][number]['parcelas'][number]['historicoPagamentos']>
   } | null>(null)
 
   function carregar() {
@@ -237,6 +241,20 @@ export function ClienteDetalhePage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
+                          {!!parcela.historicoPagamentos?.length && (
+                            <button
+                              onClick={() =>
+                                setHistoricoAberto({
+                                  descricaoVenda: venda.descricao || `parcela ${parcela.numero}`,
+                                  historico: parcela.historicoPagamentos!,
+                                })
+                              }
+                              title="Ver histórico de pagamentos desta parcela"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border px-2 py-1.5 text-xs font-medium text-brand-text transition hover:border-brand-accent"
+                            >
+                              <History className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           <button
                             onClick={() =>
                               setVencimentoAberto({
@@ -357,6 +375,30 @@ export function ClienteDetalhePage() {
             }}
             aoCancelar={() => setVencimentoAberto(null)}
           />
+        </Modal>
+      )}
+
+      {historicoAberto && (
+        <Modal
+          titulo={`Histórico de pagamentos — ${historicoAberto.descricaoVenda}`}
+          onFechar={() => setHistoricoAberto(null)}
+        >
+          <div className="flex flex-col gap-3">
+            {historicoAberto.historico.map((h) => (
+              <div key={h.id} className="rounded-lg border border-brand-border bg-brand-bg p-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-brand-text">{formatoMoeda.format(Number(h.valorPago))} pago</span>
+                  <span className="text-xs text-brand-muted">{formatoDataHora.format(new Date(h.criadoEm))}</span>
+                </div>
+                <p className="mt-1 text-xs text-brand-muted">
+                  Saldo foi de {formatoMoeda.format(Number(h.saldoAnterior))} para{' '}
+                  {formatoMoeda.format(Number(h.saldoNovo))}
+                  {Number(h.percentualJuros) > 0 && ` (com ${Number(h.percentualJuros)}% de juros)`}
+                </p>
+                {h.observacoes && <p className="mt-2 text-sm text-brand-text">{h.observacoes}</p>}
+              </div>
+            ))}
+          </div>
         </Modal>
       )}
     </AppLayout>

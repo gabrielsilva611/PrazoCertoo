@@ -60,6 +60,16 @@ export interface Cliente extends ClienteBasico {
 
 export type StatusParcela = 'PENDENTE' | 'PAGO' | 'ATRASADO'
 
+export interface HistoricoPagamento {
+  id: string
+  valorPago: string
+  percentualJuros: string | null
+  saldoAnterior: string
+  saldoNovo: string
+  observacoes: string | null
+  criadoEm: string
+}
+
 export interface Parcela {
   id: string
   numero: number
@@ -68,6 +78,7 @@ export interface Parcela {
   vencimento: string
   pagoEm: string | null
   status: StatusParcela
+  historicoPagamentos?: HistoricoPagamento[]
 }
 
 export interface Indicadores {

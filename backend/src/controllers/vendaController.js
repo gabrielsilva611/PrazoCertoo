@@ -17,6 +17,7 @@ const registrarSchema = z.object({
 const registrarPagamentoSchema = z.object({
   valorPago: z.number().positive('Valor pago deve ser maior que zero.'),
   percentualJuros: z.number().min(0, 'Juros não pode ser negativo.').max(100, 'Juros acima de 100% não faz sentido aqui.').optional(),
+  observacoes: z.string().max(500, 'Observação muito longa.').optional(),
 });
 
 const atualizarVencimentoSchema = z.object({

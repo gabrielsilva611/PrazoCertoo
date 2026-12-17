@@ -68,7 +68,7 @@ async function montarMovimentacaoEstoque(negocioId, dados) {
 // depois de abater o valor pago (ex: devia 200, paga 100, sobra 100, juros
 // de 10% vira 110). Tudo em centavos, igual parcelaUtil.calcularParcelas,
 // pra não acumular erro de ponto flutuante.
-async function registrarPagamento(negocioId, vendaId, numero, { valorPago, percentualJuros = 0 }) {
+async function registrarPagamento(negocioId, vendaId, numero, { valorPago, percentualJuros = 0, observacoes }) {
   const parcela = await vendaRepository.buscarParcela(negocioId, vendaId, numero);
   if (!parcela) {
     throw new AppError('Parcela não encontrada.', 404);
@@ -84,9 +84,13 @@ async function registrarPagamento(negocioId, vendaId, numero, { valorPago, perce
   const novoSaldoCentavos = saldoAposPagamentoCentavos + jurosCentavos;
 
   const novoSaldo = novoSaldoCentavos / 100;
-  return vendaRepository.registrarPagamento(parcela.id, {
+  return vendaRepository.registrarPagamentoComHistorico(parcela.id, {
+    saldoAnterior: Number(parcela.saldoDevedor),
     saldoDevedor: novoSaldo,
     pagoEm: novoSaldo === 0 ? new Date() : null,
+    valorPago,
+    percentualJuros,
+    observacoes,
   });
 }
 

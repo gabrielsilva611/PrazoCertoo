@@ -55,6 +55,20 @@ describe('RegistrarPagamentoForm', () => {
     expect(aoSucesso).toHaveBeenCalled()
   })
 
+  it('envia a observação quando preenchida', async () => {
+    mockPatch.mockResolvedValue({ parcela: {} })
+    const user = userEvent.setup()
+    renderizar()
+
+    await user.type(screen.getByLabelText(/Observações/), 'Pagou menos porque ficou sem dinheiro.')
+    await user.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+
+    expect(mockPatch).toHaveBeenCalledWith('/vendas/venda-1/parcelas/1/pagar', {
+      valorPago: 100,
+      observacoes: 'Pagou menos porque ficou sem dinheiro.',
+    })
+  })
+
   it('não envia percentualJuros quando o campo fica vazio', async () => {
     mockPatch.mockResolvedValue({ parcela: {} })
     const user = userEvent.setup()

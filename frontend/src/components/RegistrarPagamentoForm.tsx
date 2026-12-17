@@ -24,6 +24,7 @@ export function RegistrarPagamentoForm({
 }: RegistrarPagamentoFormProps) {
   const [valorPago, setValorPago] = useState(saldoDevedor)
   const [percentualJuros, setPercentualJuros] = useState('')
+  const [observacoes, setObservacoes] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
@@ -35,6 +36,7 @@ export function RegistrarPagamentoForm({
       await api.patch(`/vendas/${vendaId}/parcelas/${numero}/pagar`, {
         valorPago: Number(valorPago.replace(',', '.')),
         ...(percentualJuros && { percentualJuros: Number(percentualJuros.replace(',', '.')) }),
+        ...(observacoes.trim() && { observacoes: observacoes.trim() }),
       })
       aoSucesso()
     } catch (e) {
@@ -77,6 +79,17 @@ export function RegistrarPagamentoForm({
         O valor pago é descontado do saldo primeiro, e o juros é somado só sobre o que sobrar — se sobrar algo, a
         parcela continua em aberto com o restante (já com juros).
       </p>
+
+      <FormField rotulo="Observações (opcional)" id={`observacoes-${vendaId}-${numero}`}>
+        <textarea
+          id={`observacoes-${vendaId}-${numero}`}
+          value={observacoes}
+          onChange={(e) => setObservacoes(e.target.value)}
+          rows={2}
+          placeholder="Ex: pagou menos porque ficou sem dinheiro, ou motivo do juros aplicado"
+          className={estiloInput}
+        />
+      </FormField>
 
       {erro && <p className="text-sm text-red-400">{erro}</p>}
 

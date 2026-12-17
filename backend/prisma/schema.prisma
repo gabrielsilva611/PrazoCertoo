@@ -123,12 +123,33 @@ model Parcela {
   vencimento   DateTime  @db.Date
   pagoEm       DateTime? @map("pago_em")
 
-  venda              Venda               @relation(fields: [vendaId], references: [id])
-  historicoCobrancas HistoricoCobranca[]
+  venda               Venda                @relation(fields: [vendaId], references: [id])
+  historicoCobrancas  HistoricoCobranca[]
+  historicoPagamentos HistoricoPagamento[]
 
   @@index([vendaId])
   @@index([vencimento])
   @@map("parcelas")
+}
+
+// RF11: histórico imutável de cada pagamento registrado numa parcela — guarda
+// o valor pago, o juros aplicado e uma observação livre (ex: motivo de ter
+// pago menos, ou por que o juros foi cobrado), mesmo quando o pagamento é
+// desfeito depois.
+model HistoricoPagamento {
+  id              String   @id @default(uuid()) @db.Uuid
+  parcelaId       String   @map("parcela_id") @db.Uuid
+  valorPago       Decimal  @map("valor_pago") @db.Decimal(10, 2)
+  percentualJuros Decimal? @map("percentual_juros") @db.Decimal(5, 2)
+  saldoAnterior   Decimal  @map("saldo_anterior") @db.Decimal(10, 2)
+  saldoNovo       Decimal  @map("saldo_novo") @db.Decimal(10, 2)
+  observacoes     String?
+  criadoEm        DateTime @default(now()) @map("criado_em")
+
+  parcela Parcela @relation(fields: [parcelaId], references: [id])
+
+  @@index([parcelaId])
+  @@map("historico_pagamentos")
 }
 
 // RF13–RF15, RN07: histórico imutável de cobranças via WhatsApp

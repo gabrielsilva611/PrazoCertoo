@@ -91,6 +91,26 @@ function registrarPagamento(id, { saldoDevedor, pagoEm }) {
   return prisma.parcela.update({ where: { id }, data: { saldoDevedor, pagoEm } });
 }
 
+// Mesma coisa, mas também grava um registro imutável no histórico de
+// pagamentos (valor pago, juros aplicado e a observação do usuário) — usado
+// no fluxo normal de pagamento, não no "desfazer" (que não é um pagamento).
+function registrarPagamentoComHistorico(id, { saldoAnterior, saldoDevedor, pagoEm, valorPago, percentualJuros, observacoes }) {
+  return prisma.$transaction(async (tx) => {
+    const parcela = await tx.parcela.update({ where: { id }, data: { saldoDevedor, pagoEm } });
+    await tx.historicoPagamento.create({
+      data: {
+        parcelaId: id,
+        valorPago,
+        percentualJuros: percentualJuros || null,
+        saldoAnterior,
+        saldoNovo: saldoDevedor,
+        observacoes: observacoes || null,
+      },
+    });
+    return parcela;
+  });
+}
+
 // Corrige o vencimento de uma parcela em caso de erro no cadastro da venda.
 function atualizarVencimento(id, vencimento) {
   return prisma.parcela.update({ where: { id }, data: { vencimento } });
@@ -103,5 +123,6 @@ module.exports = {
   buscarParcela,
   buscarParcelaComCliente,
   registrarPagamento,
+  registrarPagamentoComHistorico,
   atualizarVencimento,
 };

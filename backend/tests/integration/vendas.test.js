@@ -28,6 +28,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await prisma.historicoPagamento.deleteMany({ where: { parcela: { venda: { negocioId } } } });
   await prisma.parcela.deleteMany({ where: { venda: { negocioId } } });
   await prisma.venda.deleteMany({ where: { negocioId } });
   await prisma.movimentacaoEstoque.deleteMany({ where: { produto: { negocioId } } });
@@ -271,6 +272,36 @@ describe('pagamento parcial e juros (RF11)', () => {
       valorPago: 0,
     });
     expect(resposta.status).toBe(400);
+  });
+
+  test('grava a observação do pagamento no histórico (RF11)', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/pagar`)).send({
+      valorPago: 40,
+      percentualJuros: 10,
+      observacoes: 'Cliente pagou menos porque ficou sem dinheiro esse mês.',
+    });
+    expect(resposta.status).toBe(200);
+
+    const parcela = await prisma.parcela.findFirst({ where: { vendaId, numero: 1 } });
+    const historico = await prisma.historicoPagamento.findMany({ where: { parcelaId: parcela.id } });
+
+    expect(historico).toHaveLength(1);
+    expect(historico[0].observacoes).toBe('Cliente pagou menos porque ficou sem dinheiro esse mês.');
+    expect(Number(historico[0].valorPago)).toBe(40);
+    expect(Number(historico[0].percentualJuros)).toBe(10);
+    expect(Number(historico[0].saldoAnterior)).toBe(100);
+    expect(Number(historico[0].saldoNovo)).toBe(66);
+  });
+
+  test('observação é opcional', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/pagar`)).send({
+      valorPago: 100,
+    });
+    expect(resposta.status).toBe(200);
+
+    const parcela = await prisma.parcela.findFirst({ where: { vendaId, numero: 1 } });
+    const historico = await prisma.historicoPagamento.findMany({ where: { parcelaId: parcela.id } });
+    expect(historico[0].observacoes).toBeNull();
   });
 });
 

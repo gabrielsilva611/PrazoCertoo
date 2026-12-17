@@ -17,6 +17,11 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Recriar o jsdom do zero a cada arquivo (padrão) trava de vez em quando
+    // nesse ambiente com "Vitest failed to find the current suite". isolate:
+    // false reaproveita o mesmo ambiente entre arquivos (afterEach já limpa
+    // DOM e localStorage) e resolve.
+    isolate: false,
     setupFiles: './src/tests/setup.ts',
     coverage: {
       provider: 'v8',

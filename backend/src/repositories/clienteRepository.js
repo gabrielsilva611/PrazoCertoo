@@ -27,7 +27,15 @@ function buscarComHistorico(negocioId, id) {
   return prisma.cliente.findFirst({
     where: { id, negocioId },
     include: {
-      vendas: { include: { parcelas: { orderBy: { numero: 'asc' } } }, orderBy: { criadoEm: 'desc' } },
+      vendas: {
+        include: {
+          parcelas: {
+            include: { historicoPagamentos: { orderBy: { criadoEm: 'desc' } } },
+            orderBy: { numero: 'asc' },
+          },
+        },
+        orderBy: { criadoEm: 'desc' },
+      },
       historicoCobrancas: { orderBy: { enviadoEm: 'desc' } },
     },
   });
