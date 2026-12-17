@@ -274,6 +274,47 @@ describe('pagamento parcial e juros (RF11)', () => {
   });
 });
 
+describe('PATCH /vendas/:id/parcelas/:numero/desfazer-pagamento', () => {
+  let clienteId;
+  let vendaId;
+
+  beforeEach(async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Desfazer Pagamento',
+      telefone: '(47) 93333-1111',
+    });
+    clienteId = cliente.body.cliente.id;
+
+    const venda = await autenticado(request(app).post('/vendas')).send({
+      clienteId,
+      valorTotal: 100,
+      numParcelas: 1,
+      dataInicio: diasAtras(1),
+    });
+    vendaId = venda.body.venda.id;
+  });
+
+  test('desfaz um pagamento e restaura o saldo devedor original', async () => {
+    await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/pagar`)).send({ valorPago: 100 });
+
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/desfazer-pagamento`));
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.parcela.status).not.toBe('PAGO');
+    expect(Number(resposta.body.parcela.saldoDevedor)).toBe(100);
+  });
+
+  test('desfazer uma parcela que não está paga retorna 409', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/desfazer-pagamento`));
+    expect(resposta.status).toBe(409);
+  });
+
+  test('parcela inexistente retorna 404', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/99/desfazer-pagamento`));
+    expect(resposta.status).toBe(404);
+  });
+});
+
 describe('PATCH /vendas/:id/parcelas/:numero/vencimento', () => {
   let clienteId;
   let vendaId;

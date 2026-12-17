@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CalendarCog, Wallet } from 'lucide-react'
+import { CalendarCog, Undo2, Wallet } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
 import { EditarVencimentoForm } from '../components/EditarVencimentoForm'
 import { EstatisticasFaixa } from '../components/EstatisticasFaixa'
@@ -25,6 +25,7 @@ export function ClienteDetalhePage() {
   const [erro, setErro] = useState<string | null>(null)
   const [desativando, setDesativando] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
+  const [desfazendoPagamento, setDesfazendoPagamento] = useState<string | null>(null)
   const [pagamentoAberto, setPagamentoAberto] = useState<{
     vendaId: string
     numero: number
@@ -57,6 +58,20 @@ export function ClienteDetalhePage() {
     } catch (e) {
       setErro(e instanceof ApiError ? e.message : 'Não foi possível desativar o cliente.')
       setDesativando(false)
+    }
+  }
+
+  async function aoDesfazerPagamento(vendaId: string, numero: number) {
+    if (!window.confirm('Desfazer este pagamento? O saldo devedor volta ao valor original da parcela.')) return
+    const chave = `${vendaId}-${numero}`
+    setDesfazendoPagamento(chave)
+    try {
+      await api.patch(`/vendas/${vendaId}/parcelas/${numero}/desfazer-pagamento`)
+      carregar()
+    } catch (e) {
+      setErro(e instanceof ApiError ? e.message : 'Não foi possível desfazer o pagamento.')
+    } finally {
+      setDesfazendoPagamento(null)
     }
   }
 
@@ -226,7 +241,19 @@ export function ClienteDetalhePage() {
                             <CalendarCog className="h-3.5 w-3.5" />
                             Editar data
                           </button>
-                          {parcela.status !== 'PAGO' && (
+                          {parcela.status === 'PAGO' ? (
+                            <button
+                              onClick={() => aoDesfazerPagamento(venda.id, parcela.numero)}
+                              disabled={desfazendoPagamento === `${venda.id}-${parcela.numero}`}
+                              title="Desfazer este pagamento, caso tenha sido marcado por engano"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-text transition hover:border-red-400 hover:text-red-400 disabled:opacity-60"
+                            >
+                              <Undo2 className="h-3.5 w-3.5" />
+                              {desfazendoPagamento === `${venda.id}-${parcela.numero}`
+                                ? 'Desfazendo...'
+                                : 'Desfazer pagamento'}
+                            </button>
+                          ) : (
                             <button
                               onClick={() =>
                                 setPagamentoAberto({

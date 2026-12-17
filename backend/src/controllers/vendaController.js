@@ -61,4 +61,10 @@ async function atualizarVencimento(req, res) {
   res.status(200).json({ parcela: { ...parcela, status: statusParcela(parcela) } });
 }
 
-module.exports = { registrar, listar, detalhar, registrarPagamento, atualizarVencimento };
+async function desfazerPagamento(req, res) {
+  const numero = Number(req.params.numero);
+  const parcela = await vendaService.desfazerPagamento(req.usuario.negocioId, req.params.id, numero);
+  res.status(200).json({ parcela: { ...parcela, status: statusParcela(parcela) } });
+}
+
+module.exports = { registrar, listar, detalhar, registrarPagamento, desfazerPagamento, atualizarVencimento };

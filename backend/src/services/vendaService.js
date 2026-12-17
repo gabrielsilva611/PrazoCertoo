@@ -90,6 +90,19 @@ async function registrarPagamento(negocioId, vendaId, numero, { valorPago, perce
   });
 }
 
+// Desfaz um pagamento marcado por engano, restaurando o saldo devedor ao
+// valor original da parcela (perde o juros que tivesse sido aplicado nela).
+async function desfazerPagamento(negocioId, vendaId, numero) {
+  const parcela = await vendaRepository.buscarParcela(negocioId, vendaId, numero);
+  if (!parcela) {
+    throw new AppError('Parcela não encontrada.', 404);
+  }
+  if (!parcela.pagoEm) {
+    throw new AppError('Parcela não está paga.', 409);
+  }
+  return vendaRepository.registrarPagamento(parcela.id, { saldoDevedor: parcela.valor, pagoEm: null });
+}
+
 // Corrige o vencimento de uma parcela em caso de erro no cadastro da venda.
 async function atualizarVencimento(negocioId, vendaId, numero, vencimento) {
   const parcela = await vendaRepository.buscarParcela(negocioId, vendaId, numero);
@@ -111,4 +124,11 @@ async function buscarDetalhe(negocioId, id) {
   return venda;
 }
 
-module.exports = { registrar, registrarPagamento, atualizarVencimento, listar, buscarDetalhe };
+module.exports = {
+  registrar,
+  registrarPagamento,
+  desfazerPagamento,
+  atualizarVencimento,
+  listar,
+  buscarDetalhe,
+};
