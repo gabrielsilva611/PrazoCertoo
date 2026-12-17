@@ -91,6 +91,11 @@ function registrarPagamento(id, { saldoDevedor, pagoEm }) {
   return prisma.parcela.update({ where: { id }, data: { saldoDevedor, pagoEm } });
 }
 
+// Corrige o vencimento de uma parcela em caso de erro no cadastro da venda.
+function atualizarVencimento(id, vencimento) {
+  return prisma.parcela.update({ where: { id }, data: { vencimento } });
+}
+
 module.exports = {
   buscarPorId,
   listarPorNegocio,
@@ -98,4 +103,5 @@ module.exports = {
   buscarParcela,
   buscarParcelaComCliente,
   registrarPagamento,
+  atualizarVencimento,
 };

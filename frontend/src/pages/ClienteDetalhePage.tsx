@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Wallet } from 'lucide-react'
+import { CalendarCog, Wallet } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
+import { EditarVencimentoForm } from '../components/EditarVencimentoForm'
 import { EstatisticasFaixa } from '../components/EstatisticasFaixa'
 import { Modal } from '../components/Modal'
 import { RegistrarPagamentoForm } from '../components/RegistrarPagamentoForm'
@@ -28,6 +29,12 @@ export function ClienteDetalhePage() {
     vendaId: string
     numero: number
     saldoDevedor: string
+    descricaoVenda: string
+  } | null>(null)
+  const [vencimentoAberto, setVencimentoAberto] = useState<{
+    vendaId: string
+    numero: number
+    vencimentoAtual: string
     descricaoVenda: string
   } | null>(null)
 
@@ -202,23 +209,40 @@ export function ClienteDetalhePage() {
                       <td className="px-4 py-3">
                         <StatusParcelaBadge status={parcela.status} />
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        {parcela.status !== 'PAGO' && (
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() =>
-                              setPagamentoAberto({
+                              setVencimentoAberto({
                                 vendaId: venda.id,
                                 numero: parcela.numero,
-                                saldoDevedor: parcela.saldoDevedor,
+                                vencimentoAtual: parcela.vencimento,
                                 descricaoVenda: venda.descricao || `parcela ${parcela.numero}`,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-medium text-brand-accent-foreground transition hover:bg-brand-accent-hover"
+                            title="Corrigir a data de vencimento"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border px-3 py-1.5 text-xs font-medium text-brand-text transition hover:border-brand-accent"
                           >
-                            <Wallet className="h-3.5 w-3.5" />
-                            Registrar pagamento
+                            <CalendarCog className="h-3.5 w-3.5" />
+                            Editar data
                           </button>
-                        )}
+                          {parcela.status !== 'PAGO' && (
+                            <button
+                              onClick={() =>
+                                setPagamentoAberto({
+                                  vendaId: venda.id,
+                                  numero: parcela.numero,
+                                  saldoDevedor: parcela.saldoDevedor,
+                                  descricaoVenda: venda.descricao || `parcela ${parcela.numero}`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-medium text-brand-accent-foreground transition hover:bg-brand-accent-hover"
+                            >
+                              <Wallet className="h-3.5 w-3.5" />
+                              Registrar pagamento
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )),
@@ -276,6 +300,24 @@ export function ClienteDetalhePage() {
               carregar()
             }}
             aoCancelar={() => setPagamentoAberto(null)}
+          />
+        </Modal>
+      )}
+
+      {vencimentoAberto && (
+        <Modal
+          titulo={`Editar data de vencimento — ${vencimentoAberto.descricaoVenda}`}
+          onFechar={() => setVencimentoAberto(null)}
+        >
+          <EditarVencimentoForm
+            vendaId={vencimentoAberto.vendaId}
+            numero={vencimentoAberto.numero}
+            vencimentoAtual={vencimentoAberto.vencimentoAtual}
+            aoSucesso={() => {
+              setVencimentoAberto(null)
+              carregar()
+            }}
+            aoCancelar={() => setVencimentoAberto(null)}
           />
         </Modal>
       )}

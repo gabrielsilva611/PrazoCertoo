@@ -90,6 +90,15 @@ async function registrarPagamento(negocioId, vendaId, numero, { valorPago, perce
   });
 }
 
+// Corrige o vencimento de uma parcela em caso de erro no cadastro da venda.
+async function atualizarVencimento(negocioId, vendaId, numero, vencimento) {
+  const parcela = await vendaRepository.buscarParcela(negocioId, vendaId, numero);
+  if (!parcela) {
+    throw new AppError('Parcela não encontrada.', 404);
+  }
+  return vendaRepository.atualizarVencimento(parcela.id, vencimento);
+}
+
 function listar(negocioId) {
   return vendaRepository.listarPorNegocio(negocioId);
 }
@@ -102,4 +111,4 @@ async function buscarDetalhe(negocioId, id) {
   return venda;
 }
 
-module.exports = { registrar, registrarPagamento, listar, buscarDetalhe };
+module.exports = { registrar, registrarPagamento, atualizarVencimento, listar, buscarDetalhe };

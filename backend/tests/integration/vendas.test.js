@@ -274,6 +274,50 @@ describe('pagamento parcial e juros (RF11)', () => {
   });
 });
 
+describe('PATCH /vendas/:id/parcelas/:numero/vencimento', () => {
+  let clienteId;
+  let vendaId;
+
+  beforeEach(async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Correção de Data',
+      telefone: '(47) 94444-2222',
+    });
+    clienteId = cliente.body.cliente.id;
+
+    const venda = await autenticado(request(app).post('/vendas')).send({
+      clienteId,
+      valorTotal: 100,
+      numParcelas: 1,
+      dataInicio: diasAtras(1),
+    });
+    vendaId = venda.body.venda.id;
+  });
+
+  test('corrige o vencimento de uma parcela', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/vencimento`)).send({
+      vencimento: '2026-12-25',
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.parcela.vencimento).toContain('2026-12-25');
+  });
+
+  test('data de vencimento inválida é rejeitada (400)', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/vencimento`)).send({
+      vencimento: 'nao-eh-uma-data',
+    });
+    expect(resposta.status).toBe(400);
+  });
+
+  test('parcela inexistente retorna 404', async () => {
+    const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/99/vencimento`)).send({
+      vencimento: '2026-12-25',
+    });
+    expect(resposta.status).toBe(404);
+  });
+});
+
 describe('GET /vendas', () => {
   test('lista as vendas do negócio', async () => {
     const resposta = await autenticado(request(app).get('/vendas'));
