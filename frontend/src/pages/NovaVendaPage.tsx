@@ -11,6 +11,7 @@ const formatoMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currenc
 const formatoData = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' })
 
 const INTERVALOS = [
+  { rotulo: 'Diário (1 dia)', dias: 1 },
   { rotulo: 'Semanal (7 dias)', dias: 7 },
   { rotulo: 'Quinzenal (15 dias)', dias: 15 },
   { rotulo: 'Mensal (30 dias)', dias: 30 },
