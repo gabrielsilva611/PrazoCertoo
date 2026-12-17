@@ -10,25 +10,37 @@ import {
   ClipboardList,
   BarChart3,
   Settings,
+  UserCog,
   LogOut,
   CheckCircle2,
 } from 'lucide-react'
 import { useAuth } from '../AuthContext'
+import { temPermissao } from '../lib/permissoes'
+import type { PermissoesFuncionario } from '../types'
 
 const ITENS_MENU = [
-  { rotulo: 'Dashboard', para: '/', icone: LayoutDashboard },
+  // Dashboard é visão gerencial — Dono sempre vê, Funcionário só se liberado.
+  { rotulo: 'Dashboard', para: '/', icone: LayoutDashboard, permissao: 'podeVerRelatorios' },
   { rotulo: 'Clientes', para: '/clientes', icone: Users },
   { rotulo: 'Vendas a Prazo', para: '/vendas', icone: Receipt },
   { rotulo: 'Produtos', para: '/produtos', icone: Package },
   { rotulo: 'Categorias', para: '/categorias', icone: Tags },
   { rotulo: 'Fornecedores', para: '/fornecedores', icone: Truck },
-  // RF28, RN13: inventário físico é exclusivo do Dono, assim como no backend.
-  { rotulo: 'Inventário', para: '/inventario', icone: ClipboardList, somenteDono: true },
-  // Relatórios são visão gerencial, exclusiva do Dono, como no backend.
-  { rotulo: 'Relatórios', para: '/relatorios', icone: BarChart3, somenteDono: true },
-  // Configurações do negócio (ex: cor de destaque) são exclusivas do Dono, como no backend.
-  { rotulo: 'Configurações', para: '/configuracoes', icone: Settings, somenteDono: true },
-]
+  // RF28, RN13: inventário físico — Dono sempre pode, Funcionário só se liberado.
+  { rotulo: 'Inventário', para: '/inventario', icone: ClipboardList, permissao: 'podeGerenciarEstoque' },
+  // Relatórios são visão gerencial, igual o dashboard.
+  { rotulo: 'Relatórios', para: '/relatorios', icone: BarChart3, permissao: 'podeVerRelatorios' },
+  // Configurações do negócio (ex: cor de destaque).
+  { rotulo: 'Configurações', para: '/configuracoes', icone: Settings, permissao: 'podeGerenciarConfiguracoes' },
+  // Gerenciar a equipe é exclusivo do Dono — não é uma área delegável.
+  { rotulo: 'Funcionários', para: '/funcionarios', icone: UserCog, somenteDono: true },
+] satisfies Array<{
+  rotulo: string
+  para: string
+  icone: typeof LayoutDashboard
+  permissao?: keyof PermissoesFuncionario
+  somenteDono?: boolean
+}>
 
 function linkClasse({ isActive }: { isActive: boolean }) {
   const base = 'flex items-center gap-3 border-l-2 px-3 py-2 text-sm font-medium transition'
@@ -51,7 +63,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="mt-6 flex flex-col gap-0.5">
-          {ITENS_MENU.filter((item) => !item.somenteDono || usuario?.perfil === 'DONO').map((item) => (
+          {ITENS_MENU.filter((item) => {
+            if (!usuario) return false
+            if (item.somenteDono) return usuario.perfil === 'DONO'
+            if (item.permissao) return temPermissao(usuario, item.permissao)
+            return true
+          }).map((item) => (
             <NavLink key={item.para} to={item.para} end className={linkClasse}>
               <item.icone className="h-4 w-4" />
               {item.rotulo}

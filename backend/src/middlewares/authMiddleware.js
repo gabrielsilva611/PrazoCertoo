@@ -16,6 +16,10 @@ function autenticar(req, res, next) {
       id: payload.sub,
       negocioId: payload.negocioId,
       perfil: payload.perfil,
+      podeVerRelatorios: payload.podeVerRelatorios,
+      podeGerenciarEstoque: payload.podeGerenciarEstoque,
+      podeGerenciarConfiguracoes: payload.podeGerenciarConfiguracoes,
+      podeExcluirCadastros: payload.podeExcluirCadastros,
     };
     next();
   } catch {

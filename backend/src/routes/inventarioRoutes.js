@@ -1,12 +1,12 @@
 const { Router } = require('express');
 const inventarioController = require('../controllers/inventarioController');
 const { autenticar } = require('../middlewares/authMiddleware');
-const { permitir } = require('../middlewares/rbacMiddleware');
+const { permitirSe } = require('../middlewares/rbacMiddleware');
 
 const router = Router();
 
-// RF28, RN13: inventário físico — realizado exclusivamente pelo perfil Dono.
-router.use(autenticar, permitir('DONO'));
+// RF28, RN13: inventário físico — Dono sempre pode, Funcionário só se liberado.
+router.use(autenticar, permitirSe('podeGerenciarEstoque'));
 
 router.get('/', inventarioController.listar);
 router.get('/:id', inventarioController.detalhar);

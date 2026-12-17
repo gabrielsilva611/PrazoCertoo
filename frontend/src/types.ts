@@ -1,6 +1,15 @@
 export type Perfil = 'DONO' | 'FUNCIONARIO'
 
-export interface Usuario {
+// Áreas que o Dono pode liberar por funcionário — o próprio Dono sempre tem
+// acesso, essas flags só valem (e só aparecem como true) pro perfil Funcionário.
+export interface PermissoesFuncionario {
+  podeVerRelatorios: boolean
+  podeGerenciarEstoque: boolean
+  podeGerenciarConfiguracoes: boolean
+  podeExcluirCadastros: boolean
+}
+
+export interface Usuario extends PermissoesFuncionario {
   id: string
   nome: string
   email: string
@@ -11,6 +20,21 @@ export interface Usuario {
 export interface LoginResponse {
   token: string
   usuario: Usuario
+}
+
+export interface Funcionario extends PermissoesFuncionario {
+  id: string
+  nome: string
+  email: string
+  perfil: Perfil
+  ativo: boolean
+  criadoEm: string
+}
+
+export interface DadosNovoFuncionario extends Partial<PermissoesFuncionario> {
+  nome: string
+  email: string
+  senha: string
 }
 
 export type Score = 'BOM_PAGADOR' | 'IRREGULAR' | 'INADIMPLENTE'

@@ -9,6 +9,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { EditarClientePage } from './pages/EditarClientePage'
 import { EditarProdutoPage } from './pages/EditarProdutoPage'
 import { FornecedoresPage } from './pages/FornecedoresPage'
+import { FuncionariosPage } from './pages/FuncionariosPage'
 import { InventarioDetalhePage } from './pages/InventarioDetalhePage'
 import { InventariosPage } from './pages/InventariosPage'
 import { LoginPage } from './pages/LoginPage'
@@ -18,17 +19,18 @@ import { NovoProdutoPage } from './pages/NovoProdutoPage'
 import { ProdutoDetalhePage } from './pages/ProdutoDetalhePage'
 import { ProdutosPage } from './pages/ProdutosPage'
 import { RelatoriosPage } from './pages/RelatoriosPage'
+import type { PermissoesFuncionario } from './types'
 import { VendasPage } from './pages/VendasPage'
 
-function protegida(elemento: ReactElement) {
-  return <RotaProtegida>{elemento}</RotaProtegida>
+function protegida(elemento: ReactElement, permissao?: keyof PermissoesFuncionario) {
+  return <RotaProtegida permissao={permissao}>{elemento}</RotaProtegida>
 }
 
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={protegida(<DashboardPage />)} />
+      <Route path="/" element={protegida(<DashboardPage />, 'podeVerRelatorios')} />
       <Route path="/clientes" element={protegida(<ClientesPage />)} />
       <Route path="/clientes/novo" element={protegida(<NovoClientePage />)} />
       <Route path="/clientes/:id" element={protegida(<ClienteDetalhePage />)} />
@@ -41,10 +43,11 @@ export function App() {
       <Route path="/produtos/:id/editar" element={protegida(<EditarProdutoPage />)} />
       <Route path="/categorias" element={protegida(<CategoriasPage />)} />
       <Route path="/fornecedores" element={protegida(<FornecedoresPage />)} />
-      <Route path="/inventario" element={protegida(<InventariosPage />)} />
-      <Route path="/inventario/:id" element={protegida(<InventarioDetalhePage />)} />
-      <Route path="/configuracoes" element={protegida(<ConfiguracoesPage />)} />
-      <Route path="/relatorios" element={protegida(<RelatoriosPage />)} />
+      <Route path="/inventario" element={protegida(<InventariosPage />, 'podeGerenciarEstoque')} />
+      <Route path="/inventario/:id" element={protegida(<InventarioDetalhePage />, 'podeGerenciarEstoque')} />
+      <Route path="/configuracoes" element={protegida(<ConfiguracoesPage />, 'podeGerenciarConfiguracoes')} />
+      <Route path="/relatorios" element={protegida(<RelatoriosPage />, 'podeVerRelatorios')} />
+      <Route path="/funcionarios" element={<RotaProtegida somenteDono><FuncionariosPage /></RotaProtegida>} />
     </Routes>
   )
 }

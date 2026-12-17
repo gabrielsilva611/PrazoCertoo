@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/authRoutes');
+const funcionarioRoutes = require('./routes/funcionarioRoutes');
 const clienteRoutes = require('./routes/clienteRoutes');
 const vendaRoutes = require('./routes/vendaRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
@@ -32,6 +33,7 @@ app.get('/metrics', async (req, res) => {
 });
 
 app.use('/auth', authRoutes);
+app.use('/funcionarios', funcionarioRoutes);
 app.use('/clientes', clienteRoutes);
 app.use('/vendas', vendaRoutes);
 app.use('/dashboard', dashboardRoutes);

@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../../src/app');
 const prisma = require('../../src/lib/prisma');
+const { criarTokenFuncionario } = require('../helpers/autenticacao');
 
 const emailDono = `teste-clientes-${Date.now()}@exemplo.com`;
 const senha = 'senhaDeTeste123';
@@ -19,10 +20,14 @@ beforeAll(async () => {
 afterAll(async () => {
   // Ordem importa: parcela -> venda -> cliente -> usuario, por causa das FKs
   // com RESTRICT (algumas descrições deste arquivo criam vendas pro cliente).
+  // usuario é por negocioId (não só o e-mail do Dono): a descrição de
+  // permissão delegável cria funcionários de teste sob o mesmo negócio, e a
+  // FK de autorreferência (negocio_id -> usuarios.id) barra apagar o Dono
+  // primeiro se eles ainda existirem.
   await prisma.parcela.deleteMany({ where: { venda: { negocioId } } });
   await prisma.venda.deleteMany({ where: { negocioId } });
   await prisma.cliente.deleteMany({ where: { negocioId } });
-  await prisma.usuario.deleteMany({ where: { email: emailDono } });
+  await prisma.usuario.deleteMany({ where: { negocioId } });
   await prisma.$disconnect();
 });
 
@@ -103,6 +108,34 @@ describe('fluxo de listagem, edição e desativação', () => {
     const cliente = comInativos.body.clientes.find((c) => c.id === clienteId);
     expect(cliente).toBeDefined();
     expect(cliente.ativo).toBe(false);
+  });
+});
+
+describe('desativação/exclusão é uma permissão delegável (RN04)', () => {
+  let outroClienteId;
+
+  beforeAll(async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Pra Exclusão',
+      telefone: '(47) 90000-1111',
+    });
+    outroClienteId = cliente.body.cliente.id;
+  });
+
+  test('funcionário sem a permissão recebe 403', async () => {
+    const tokenFuncionario = await criarTokenFuncionario(negocioId);
+    const resposta = await request(app)
+      .patch(`/clientes/${outroClienteId}/desativar`)
+      .set('Authorization', `Bearer ${tokenFuncionario}`);
+    expect(resposta.status).toBe(403);
+  });
+
+  test('funcionário com podeExcluirCadastros consegue desativar', async () => {
+    const tokenFuncionario = await criarTokenFuncionario(negocioId, { podeExcluirCadastros: true });
+    const resposta = await request(app)
+      .patch(`/clientes/${outroClienteId}/desativar`)
+      .set('Authorization', `Bearer ${tokenFuncionario}`);
+    expect(resposta.status).toBe(204);
   });
 });
 

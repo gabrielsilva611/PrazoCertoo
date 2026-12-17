@@ -9,7 +9,13 @@ vi.mock('../AuthContext', () => ({
   useAuth: () => mockUseAuth(),
 }))
 
-function renderizar(usuario: { nome: string; perfil: string }) {
+function renderizar(usuario: {
+  nome: string
+  perfil: string
+  podeVerRelatorios?: boolean
+  podeGerenciarEstoque?: boolean
+  podeGerenciarConfiguracoes?: boolean
+}) {
   mockUseAuth.mockReturnValue({ usuario, sair: mockSair })
   return render(
     <MemoryRouter>
@@ -34,12 +40,28 @@ describe('AppLayout', () => {
     renderizar({ nome: 'Gabriel', perfil: 'DONO' })
     expect(screen.getByText('Inventário')).toBeInTheDocument()
     expect(screen.getByText('Configurações')).toBeInTheDocument()
+    expect(screen.getByText('Funcionários')).toBeInTheDocument()
   })
 
-  it('esconde os itens exclusivos do Dono para outros perfis', () => {
+  it('esconde os itens exclusivos do Dono e as áreas não liberadas para o Funcionário', () => {
     renderizar({ nome: 'Funcionário', perfil: 'FUNCIONARIO' })
     expect(screen.queryByText('Inventário')).not.toBeInTheDocument()
     expect(screen.queryByText('Configurações')).not.toBeInTheDocument()
+    expect(screen.queryByText('Relatórios')).not.toBeInTheDocument()
+    expect(screen.queryByText('Funcionários')).not.toBeInTheDocument()
+  })
+
+  it('mostra as áreas delegáveis que o Dono liberou pro Funcionário', () => {
+    renderizar({
+      nome: 'Funcionário',
+      perfil: 'FUNCIONARIO',
+      podeGerenciarEstoque: true,
+      podeVerRelatorios: true,
+    })
+    expect(screen.getByText('Inventário')).toBeInTheDocument()
+    expect(screen.getByText('Relatórios')).toBeInTheDocument()
+    expect(screen.queryByText('Configurações')).not.toBeInTheDocument()
+    expect(screen.queryByText('Funcionários')).not.toBeInTheDocument()
   })
 
   it('chama sair ao clicar no botão Sair', async () => {

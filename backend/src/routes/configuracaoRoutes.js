@@ -1,12 +1,13 @@
 const { Router } = require('express');
 const configuracaoController = require('../controllers/configuracaoController');
 const { autenticar } = require('../middlewares/authMiddleware');
-const { permitir } = require('../middlewares/rbacMiddleware');
+const { permitirSe } = require('../middlewares/rbacMiddleware');
 
 const router = Router();
 
-// Configurações do negócio (hoje só a cor de destaque) — exclusivas do Dono.
-router.use(autenticar, permitir('DONO'));
+// Configurações do negócio (hoje só a cor de destaque) — Dono sempre pode,
+// Funcionário só se liberado.
+router.use(autenticar, permitirSe('podeGerenciarConfiguracoes'));
 
 router.get('/', configuracaoController.obter);
 router.put('/', configuracaoController.atualizar);

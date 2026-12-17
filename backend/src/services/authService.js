@@ -40,12 +40,25 @@ async function login({ email, senha }) {
     throw new AppError('E-mail ou senha incorretos.', 401);
   }
 
+  if (!usuario.ativo) {
+    throw new AppError('Conta desativada. Fale com o Dono do negócio.', 403);
+  }
+
   return montarRespostaLogin(usuario);
 }
 
+// Permissões viajam no token: se o Dono mudar depois, só valem no próximo
+// login do funcionário (mesmo comportamento que já vale pro campo `perfil`).
 function montarRespostaLogin(usuario) {
+  const permissoes = {
+    podeVerRelatorios: usuario.podeVerRelatorios,
+    podeGerenciarEstoque: usuario.podeGerenciarEstoque,
+    podeGerenciarConfiguracoes: usuario.podeGerenciarConfiguracoes,
+    podeExcluirCadastros: usuario.podeExcluirCadastros,
+  };
+
   const token = jwt.sign(
-    { sub: usuario.id, negocioId: usuario.negocioId, perfil: usuario.perfil },
+    { sub: usuario.id, negocioId: usuario.negocioId, perfil: usuario.perfil, ...permissoes },
     process.env.JWT_SECRET,
     { expiresIn: EXPIRACAO_TOKEN },
   );
@@ -58,6 +71,7 @@ function montarRespostaLogin(usuario) {
       email: usuario.email,
       perfil: usuario.perfil,
       corDestaque: usuario.corDestaque,
+      ...permissoes,
     },
   };
 }
