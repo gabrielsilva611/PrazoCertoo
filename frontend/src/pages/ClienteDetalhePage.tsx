@@ -108,11 +108,12 @@ export function ClienteDetalhePage() {
     )
   }
 
-  const totalAtrasadas = cliente.vendas.reduce(
-    (soma, venda) => soma + venda.parcelas.filter((p) => p.status === 'ATRASADO').length,
-    0,
-  )
-  const dividaQuitada = cliente.vendas.every((venda) => venda.parcelas.every((p) => p.status === 'PAGO'))
+  const todasParcelas = cliente.vendas.flatMap((venda) => venda.parcelas)
+  const totalAtrasadas = todasParcelas.filter((p) => p.status === 'ATRASADO').length
+  const dividaQuitada = todasParcelas.every((p) => p.status === 'PAGO')
+  const totalDevido = todasParcelas.reduce((soma, p) => soma + Number(p.saldoDevedor), 0)
+  const totalValorParcelas = todasParcelas.reduce((soma, p) => soma + Number(p.valor), 0)
+  const totalPago = Math.max(0, totalValorParcelas - totalDevido)
 
   return (
     <AppLayout>
@@ -179,6 +180,16 @@ export function ClienteDetalhePage() {
             rotulo: 'Parcelas em atraso',
             valor: totalAtrasadas,
             destaque: totalAtrasadas > 0 ? 'red' : 'padrao',
+          },
+          {
+            rotulo: 'Total a receber',
+            valor: formatoMoeda.format(totalDevido),
+            destaque: totalDevido > 0 ? 'amber' : 'padrao',
+          },
+          {
+            rotulo: 'Total já pago',
+            valor: formatoMoeda.format(totalPago),
+            destaque: 'accent',
           },
         ]}
       />
