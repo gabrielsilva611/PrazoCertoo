@@ -29,6 +29,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.historicoPagamento.deleteMany({ where: { parcela: { venda: { negocioId } } } });
+  await prisma.historicoEdicaoVenda.deleteMany({ where: { venda: { negocioId } } });
   await prisma.parcela.deleteMany({ where: { venda: { negocioId } } });
   await prisma.venda.deleteMany({ where: { negocioId } });
   await prisma.movimentacaoEstoque.deleteMany({ where: { produto: { negocioId } } });
@@ -385,6 +386,61 @@ describe('PATCH /vendas/:id/parcelas/:numero/vencimento', () => {
   test('parcela inexistente retorna 404', async () => {
     const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/99/vencimento`)).send({
       vencimento: '2026-12-25',
+    });
+    expect(resposta.status).toBe(404);
+  });
+});
+
+describe('PUT /vendas/:id', () => {
+  let clienteId;
+  let vendaId;
+
+  beforeEach(async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Correção de Venda',
+      telefone: '(47) 92222-4444',
+    });
+    clienteId = cliente.body.cliente.id;
+
+    const venda = await autenticado(request(app).post('/vendas')).send({
+      clienteId,
+      descricao: 'iphone 15 pro',
+      observacoes: 'cliente de confiança',
+      valorTotal: 100,
+      numParcelas: 1,
+      dataInicio: diasAtras(1),
+    });
+    vendaId = venda.body.venda.id;
+  });
+
+  test('corrige descrição e observações de uma venda', async () => {
+    const resposta = await autenticado(request(app).put(`/vendas/${vendaId}`)).send({
+      descricao: 'iPhone 15 Pro Max',
+      observacoes: 'corrigido: modelo errado no cadastro original',
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body.venda.descricao).toBe('iPhone 15 Pro Max');
+    expect(resposta.body.venda.observacoes).toBe('corrigido: modelo errado no cadastro original');
+  });
+
+  test('grava o histórico de edição com os valores antigos e novos', async () => {
+    await autenticado(request(app).put(`/vendas/${vendaId}`)).send({
+      descricao: 'iPhone 15 Pro Max',
+      observacoes: 'corrigido',
+    });
+
+    const historico = await prisma.historicoEdicaoVenda.findMany({ where: { vendaId } });
+    expect(historico).toHaveLength(1);
+    expect(historico[0].descricaoAnterior).toBe('iphone 15 pro');
+    expect(historico[0].descricaoNova).toBe('iPhone 15 Pro Max');
+    expect(historico[0].observacoesAnterior).toBe('cliente de confiança');
+    expect(historico[0].observacoesNova).toBe('corrigido');
+  });
+
+  test('venda inexistente retorna 404', async () => {
+    const resposta = await autenticado(request(app).put('/vendas/00000000-0000-0000-0000-000000000000')).send({
+      descricao: 'qualquer coisa',
     });
     expect(resposta.status).toBe(404);
   });

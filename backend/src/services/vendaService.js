@@ -116,6 +116,20 @@ async function atualizarVencimento(negocioId, vendaId, numero, vencimento) {
   return vendaRepository.atualizarVencimento(parcela.id, vencimento);
 }
 
+// Corrige descrição/observações de uma venda cadastrada errada.
+async function atualizar(negocioId, id, { descricao, observacoes }) {
+  const venda = await vendaRepository.buscarPorId(negocioId, id);
+  if (!venda) {
+    throw new AppError('Venda não encontrada.', 404);
+  }
+  return vendaRepository.atualizar(venda.id, {
+    descricao,
+    observacoes,
+    descricaoAnterior: venda.descricao,
+    observacoesAnterior: venda.observacoes,
+  });
+}
+
 function listar(negocioId) {
   return vendaRepository.listarPorNegocio(negocioId);
 }
@@ -133,6 +147,7 @@ module.exports = {
   registrarPagamento,
   desfazerPagamento,
   atualizarVencimento,
+  atualizar,
   listar,
   buscarDetalhe,
 };

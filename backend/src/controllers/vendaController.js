@@ -24,6 +24,11 @@ const atualizarVencimentoSchema = z.object({
   vencimento: z.coerce.date('Data de vencimento inválida.'),
 });
 
+const atualizarVendaSchema = z.object({
+  descricao: z.string().max(255, 'Descrição muito longa.').optional().nullable(),
+  observacoes: z.string().optional().nullable(),
+});
+
 function comStatusDasParcelas(venda) {
   if (!venda.parcelas) return venda;
   return { ...venda, parcelas: venda.parcelas.map((p) => ({ ...p, status: statusParcela(p) })) };
@@ -68,4 +73,18 @@ async function desfazerPagamento(req, res) {
   res.status(200).json({ parcela: { ...parcela, status: statusParcela(parcela) } });
 }
 
-module.exports = { registrar, listar, detalhar, registrarPagamento, desfazerPagamento, atualizarVencimento };
+async function atualizar(req, res) {
+  const dados = atualizarVendaSchema.parse(req.body);
+  const venda = await vendaService.atualizar(req.usuario.negocioId, req.params.id, dados);
+  res.status(200).json({ venda });
+}
+
+module.exports = {
+  registrar,
+  listar,
+  detalhar,
+  registrarPagamento,
+  desfazerPagamento,
+  atualizarVencimento,
+  atualizar,
+};

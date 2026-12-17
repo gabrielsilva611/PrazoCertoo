@@ -129,6 +129,15 @@ export interface MovimentacaoEstoque {
   criadoEm: string
 }
 
+export interface HistoricoEdicaoVenda {
+  id: string
+  descricaoAnterior: string | null
+  descricaoNova: string | null
+  observacoesAnterior: string | null
+  observacoesNova: string | null
+  criadoEm: string
+}
+
 export interface Venda {
   id: string
   clienteId: string
@@ -140,6 +149,7 @@ export interface Venda {
   dataInicio: string
   criadoEm: string
   parcelas: Parcela[]
+  historicoEdicoes?: HistoricoEdicaoVenda[]
 }
 
 export interface HistoricoCobranca {

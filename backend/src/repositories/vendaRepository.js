@@ -11,7 +11,11 @@ function buscarPorId(negocioId, id) {
 function listarPorNegocio(negocioId) {
   return prisma.venda.findMany({
     where: { negocioId },
-    include: { cliente: true, parcelas: true },
+    include: {
+      cliente: true,
+      parcelas: { include: { historicoPagamentos: { orderBy: { criadoEm: 'desc' } } }, orderBy: { numero: 'asc' } },
+      historicoEdicoes: { orderBy: { criadoEm: 'desc' } },
+    },
     orderBy: { criadoEm: 'desc' },
   });
 }
@@ -116,6 +120,24 @@ function atualizarVencimento(id, vencimento) {
   return prisma.parcela.update({ where: { id }, data: { vencimento } });
 }
 
+// Corrige descrição/observações de uma venda cadastrada errada, guardando um
+// registro imutável de antes/depois no histórico de edições.
+function atualizar(id, { descricao, observacoes, descricaoAnterior, observacoesAnterior }) {
+  return prisma.$transaction(async (tx) => {
+    const venda = await tx.venda.update({ where: { id }, data: { descricao, observacoes } });
+    await tx.historicoEdicaoVenda.create({
+      data: {
+        vendaId: id,
+        descricaoAnterior: descricaoAnterior ?? null,
+        descricaoNova: descricao ?? null,
+        observacoesAnterior: observacoesAnterior ?? null,
+        observacoesNova: observacoes ?? null,
+      },
+    });
+    return venda;
+  });
+}
+
 module.exports = {
   buscarPorId,
   listarPorNegocio,
@@ -125,4 +147,5 @@ module.exports = {
   registrarPagamento,
   registrarPagamentoComHistorico,
   atualizarVencimento,
+  atualizar,
 };

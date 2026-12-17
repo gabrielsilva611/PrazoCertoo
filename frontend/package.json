@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "vitest run --no-isolate",
+    "test:coverage": "vitest run --no-isolate --coverage"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

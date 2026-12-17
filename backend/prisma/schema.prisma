@@ -32,23 +32,23 @@ enum StatusInventario {
 
 // RF01–RF03: autenticação e RBAC (DONO acesso total, FUNCIONARIO restrito)
 model Usuario {
-  id          String   @id @default(uuid()) @db.Uuid
-  negocioId   String   @map("negocio_id") @db.Uuid
-  nome        String   @db.VarChar(150)
-  email       String   @unique @db.VarChar(150)
-  senhaHash   String   @map("senha_hash") @db.VarChar(255)
-  perfil      Perfil
+  id                         String   @id @default(uuid()) @db.Uuid
+  negocioId                  String   @map("negocio_id") @db.Uuid
+  nome                       String   @db.VarChar(150)
+  email                      String   @unique @db.VarChar(150)
+  senhaHash                  String   @map("senha_hash") @db.VarChar(255)
+  perfil                     Perfil
   // Cor de destaque do tema, customizável pelo Dono (pedido de cliente real).
-  corDestaque String   @default("#22c55e") @map("cor_destaque") @db.VarChar(7)
+  corDestaque                String   @default("#22c55e") @map("cor_destaque") @db.VarChar(7)
   // Permite ao Dono bloquear o acesso de um funcionário sem apagar o cadastro.
-  ativo       Boolean  @default(true)
+  ativo                      Boolean  @default(true)
   // Permissões granulares do perfil Funcionário — irrelevantes pro Dono, que
   // sempre tem acesso total. Dono decide, por funcionário, o que ele libera.
-  podeVerRelatorios          Boolean @default(false) @map("pode_ver_relatorios")
-  podeGerenciarEstoque       Boolean @default(false) @map("pode_gerenciar_estoque")
-  podeGerenciarConfiguracoes Boolean @default(false) @map("pode_gerenciar_configuracoes")
-  podeExcluirCadastros       Boolean @default(false) @map("pode_excluir_cadastros")
-  criadoEm    DateTime @default(now()) @map("criado_em")
+  podeVerRelatorios          Boolean  @default(false) @map("pode_ver_relatorios")
+  podeGerenciarEstoque       Boolean  @default(false) @map("pode_gerenciar_estoque")
+  podeGerenciarConfiguracoes Boolean  @default(false) @map("pode_gerenciar_configuracoes")
+  podeExcluirCadastros       Boolean  @default(false) @map("pode_excluir_cadastros")
+  criadoEm                   DateTime @default(now()) @map("criado_em")
 
   negocio Usuario   @relation("NegocioEquipe", fields: [negocioId], references: [id])
   equipe  Usuario[] @relation("NegocioEquipe")
@@ -99,14 +99,32 @@ model Venda {
   dataInicio  DateTime @map("data_inicio") @db.Date
   criadoEm    DateTime @default(now()) @map("criado_em")
 
-  negocio  Usuario   @relation(fields: [negocioId], references: [id])
-  cliente  Cliente   @relation(fields: [clienteId], references: [id])
-  produto  Produto?  @relation(fields: [produtoId], references: [id])
-  parcelas Parcela[]
+  negocio          Usuario                @relation(fields: [negocioId], references: [id])
+  cliente          Cliente                @relation(fields: [clienteId], references: [id])
+  produto          Produto?               @relation(fields: [produtoId], references: [id])
+  parcelas         Parcela[]
+  historicoEdicoes HistoricoEdicaoVenda[]
 
   @@index([negocioId])
   @@index([clienteId])
   @@map("vendas")
+}
+
+// Histórico imutável de correções na descrição/observações de uma venda —
+// caso o usuário cadastre algo errado e precise corrigir depois.
+model HistoricoEdicaoVenda {
+  id                  String   @id @default(uuid()) @db.Uuid
+  vendaId             String   @map("venda_id") @db.Uuid
+  descricaoAnterior   String?  @map("descricao_anterior") @db.VarChar(255)
+  descricaoNova       String?  @map("descricao_nova") @db.VarChar(255)
+  observacoesAnterior String?  @map("observacoes_anterior")
+  observacoesNova     String?  @map("observacoes_nova")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  venda Venda @relation(fields: [vendaId], references: [id])
+
+  @@index([vendaId])
+  @@map("historico_edicoes_venda")
 }
 
 // RF09, RF11, RF12, RN01: parcelas calculadas automaticamente; status é derivado
