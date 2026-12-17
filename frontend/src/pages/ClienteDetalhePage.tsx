@@ -168,7 +168,7 @@ export function ClienteDetalhePage() {
         ]}
       />
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-8 flex flex-col gap-6">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-muted">Vendas e parcelas</h2>
           <div className="mt-2 overflow-x-auto rounded-lg border border-brand-border">
