@@ -14,7 +14,7 @@ interface RegistrarPagamentoFormProps {
 
 // RF11: pagamento de parcela pode ser parcial (abate o saldo devedor, a
 // parcela continua em aberto) e aceita juros opcionais em %, aplicado sobre
-// o saldo antes de abater o valor pago — tudo calculado no backend.
+// o saldo que sobra depois de abater o valor pago — tudo calculado no backend.
 export function RegistrarPagamentoForm({
   vendaId,
   numero,
@@ -74,8 +74,8 @@ export function RegistrarPagamentoForm({
         </FormField>
       </div>
       <p className="-mt-2 text-xs text-brand-muted">
-        O juros é somado ao saldo antes de descontar o valor pago — se faltar menos que o saldo + juros, a parcela
-        continua em aberto com o restante.
+        O valor pago é descontado do saldo primeiro, e o juros é somado só sobre o que sobrar — se sobrar algo, a
+        parcela continua em aberto com o restante (já com juros).
       </p>
 
       {erro && <p className="text-sm text-red-400">{erro}</p>}

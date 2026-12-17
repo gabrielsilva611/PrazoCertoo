@@ -245,15 +245,15 @@ describe('pagamento parcial e juros (RF11)', () => {
     expect(Number(resposta.body.parcela.saldoDevedor)).toBe(0);
   });
 
-  test('juros soma sobre o saldo antes de abater o pagamento', async () => {
-    // Devia 100, +10% de juros = 110. Paga 100 -> ainda falta 10.
+  test('juros soma sobre o saldo que sobra depois de abater o pagamento', async () => {
+    // Devia 100, paga 40 -> sobra 60. +10% de juros sobre os 60 = 66.
     const resposta = await autenticado(request(app).patch(`/vendas/${vendaId}/parcelas/1/pagar`)).send({
-      valorPago: 100,
+      valorPago: 40,
       percentualJuros: 10,
     });
 
     expect(resposta.body.parcela.status).not.toBe('PAGO');
-    expect(Number(resposta.body.parcela.saldoDevedor)).toBe(10);
+    expect(Number(resposta.body.parcela.saldoDevedor)).toBe(66);
   });
 
   test('pagar mais do que o saldo com juros não deixa saldo negativo', async () => {
