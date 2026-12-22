@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CalendarCog, History, Undo2, Wallet } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
+import { AtrasoBadge } from '../components/AtrasoBadge'
 import { EditarVencimentoForm } from '../components/EditarVencimentoForm'
 import { EstatisticasFaixa } from '../components/EstatisticasFaixa'
 import { Modal } from '../components/Modal'
@@ -10,6 +11,7 @@ import { ScoreBadge } from '../components/ScoreBadge'
 import { StatusParcelaBadge } from '../components/StatusParcelaBadge'
 import { useAuth } from '../AuthContext'
 import { api, ApiError } from '../lib/api'
+import { diasEmAtraso } from '../lib/atraso'
 import type { ClienteDetalhe } from '../types'
 
 const formatoMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -237,7 +239,12 @@ export function ClienteDetalhePage() {
                         {formatoData.format(new Date(parcela.vencimento))}
                       </td>
                       <td className="px-4 py-3">
-                        <StatusParcelaBadge status={parcela.status} />
+                        <div className="flex items-center gap-2">
+                          <StatusParcelaBadge status={parcela.status} />
+                          {parcela.status === 'ATRASADO' && (
+                            <AtrasoBadge dias={diasEmAtraso(parcela.vencimento)} />
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">

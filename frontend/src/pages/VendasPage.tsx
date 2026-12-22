@@ -2,12 +2,14 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarCog, ChevronDown, ChevronRight, History, Pencil, Undo2, Wallet } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
+import { AtrasoBadge } from '../components/AtrasoBadge'
 import { EditarVencimentoForm } from '../components/EditarVencimentoForm'
 import { EditarVendaForm } from '../components/EditarVendaForm'
 import { Modal } from '../components/Modal'
 import { RegistrarPagamentoForm } from '../components/RegistrarPagamentoForm'
 import { StatusParcelaBadge } from '../components/StatusParcelaBadge'
 import { api, ApiError } from '../lib/api'
+import { diasEmAtraso } from '../lib/atraso'
 import type { HistoricoPagamento, Venda } from '../types'
 
 const formatoMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -200,7 +202,12 @@ export function VendasPage() {
                                   {formatoData.format(new Date(parcela.vencimento))}
                                 </td>
                                 <td className="px-2 py-2">
-                                  <StatusParcelaBadge status={parcela.status} />
+                                  <div className="flex items-center gap-2">
+                                    <StatusParcelaBadge status={parcela.status} />
+                                    {parcela.status === 'ATRASADO' && (
+                                      <AtrasoBadge dias={diasEmAtraso(parcela.vencimento)} />
+                                    )}
+                                  </div>
                                 </td>
                                 <td className="px-2 py-2">
                                   <div className="flex items-center justify-end gap-2">

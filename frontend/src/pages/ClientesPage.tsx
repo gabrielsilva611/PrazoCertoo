@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
+import { AtrasoBadge } from '../components/AtrasoBadge'
 import { EstatisticasFaixa } from '../components/EstatisticasFaixa'
 import { ScoreBadge } from '../components/ScoreBadge'
 import { api, ApiError } from '../lib/api'
@@ -106,7 +107,10 @@ export function ClientesPage() {
                 </td>
                 <td className="px-4 py-3 text-brand-muted">{cliente.telefone}</td>
                 <td className="px-4 py-3">
-                  <ScoreBadge score={cliente.score} />
+                  <div className="flex items-center gap-2">
+                    <ScoreBadge score={cliente.score} />
+                    <AtrasoBadge dias={cliente.maiorAtrasoDias} />
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-right">
                   <Link to={`/clientes/${cliente.id}/editar`} className="text-brand-accent hover:underline">

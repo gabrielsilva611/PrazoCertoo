@@ -212,3 +212,48 @@ describe('score respeita a janela de 6 meses (RN02)', () => {
     expect(depois.body.cliente.score).toBe('IRREGULAR');
   });
 });
+
+describe('maiorAtrasoDias na listagem (RF12)', () => {
+  // Mesma âncora de "hoje" que o backend usa (dia local de Brasília, UTC-3),
+  // não o dia UTC puro — senão esse teste fica dependente do horário em que
+  // roda, igual ao bug que diaLocalDeAgora existe pra evitar (ver dataUtil.js).
+  function diasAtras(n) {
+    const hojeBrasilia = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    return new Date(new Date(hojeBrasilia).getTime() - n * 86_400_000).toISOString().slice(0, 10);
+  }
+
+  test('cliente sem parcela atrasada tem maiorAtrasoDias null', async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Em Dia',
+      telefone: '(47) 94444-7777',
+    });
+    const clienteId = cliente.body.cliente.id;
+
+    const resposta = await autenticado(request(app).get('/clientes'));
+    const encontrado = resposta.body.clientes.find((c) => c.id === clienteId);
+
+    expect(encontrado.maiorAtrasoDias).toBeNull();
+  });
+
+  test('cliente com parcelas vencidas mostra os dias de atraso da mais antiga', async () => {
+    const cliente = await autenticado(request(app).post('/clientes')).send({
+      nome: 'Cliente Atrasado',
+      telefone: '(47) 93333-8888',
+    });
+    const clienteId = cliente.body.cliente.id;
+
+    // parcela 1 vence há 40 dias, parcela 2 vence há 30 dias — a mais antiga manda.
+    await autenticado(request(app).post('/vendas')).send({
+      clienteId,
+      valorTotal: 100,
+      numParcelas: 2,
+      intervaloDias: 10,
+      dataInicio: diasAtras(40),
+    });
+
+    const resposta = await autenticado(request(app).get('/clientes'));
+    const encontrado = resposta.body.clientes.find((c) => c.id === clienteId);
+
+    expect(encontrado.maiorAtrasoDias).toBe(40);
+  });
+});

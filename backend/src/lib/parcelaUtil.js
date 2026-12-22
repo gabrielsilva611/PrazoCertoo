@@ -27,4 +27,12 @@ function statusParcela(parcela, agora = new Date()) {
   return 'PENDENTE';
 }
 
-module.exports = { calcularParcelas, statusParcela };
+// Quantos dias de atraso uma parcela tem, no mesmo fuso (Brasília) usado por
+// statusParcela. Só faz sentido chamar quando a parcela já está ATRASADO.
+function diasEmAtraso(parcela, agora = new Date()) {
+  const vencimentoMs = new Date(diaDoVencimento(parcela.vencimento)).getTime();
+  const hojeMs = new Date(diaLocalDeAgora(agora)).getTime();
+  return Math.floor((hojeMs - vencimentoMs) / DIA_EM_MS);
+}
+
+module.exports = { calcularParcelas, statusParcela, diasEmAtraso };

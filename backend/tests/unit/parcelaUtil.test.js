@@ -1,4 +1,4 @@
-const { calcularParcelas, statusParcela } = require('../../src/lib/parcelaUtil');
+const { calcularParcelas, statusParcela, diasEmAtraso } = require('../../src/lib/parcelaUtil');
 
 describe('calcularParcelas', () => {
   test('divide o valor igualmente quando é exato', () => {
@@ -73,5 +73,21 @@ describe('statusParcela', () => {
     const parcelaDeHoje = { pagoEm: null, vencimento: new Date('2026-06-15T00:00:00Z') };
 
     expect(statusParcela(parcelaDeHoje, agoraTardeNoBrasil)).toBe('PENDENTE');
+  });
+});
+
+describe('diasEmAtraso', () => {
+  const agora = new Date('2026-06-15T12:00:00Z');
+
+  test('conta os dias corridos entre o vencimento e hoje', () => {
+    const parcela = { vencimento: new Date('2026-06-01') };
+    expect(diasEmAtraso(parcela, agora)).toBe(14);
+  });
+
+  test('não vira um dia a mais entre 21h-00h de Brasília (mesmo cuidado de fuso do statusParcela)', () => {
+    const agoraTardeNoBrasil = new Date('2026-06-16T01:00:00Z'); // 22h de 15/jun em Brasília
+    const parcela = { vencimento: new Date('2026-06-01T00:00:00Z') };
+
+    expect(diasEmAtraso(parcela, agoraTardeNoBrasil)).toBe(14);
   });
 });

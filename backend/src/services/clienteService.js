@@ -2,7 +2,7 @@ const clienteRepository = require('../repositories/clienteRepository');
 const parcelaRepository = require('../repositories/parcelaRepository');
 const scoreService = require('./scoreService');
 const AppError = require('../lib/AppError');
-const { statusParcela } = require('../lib/parcelaUtil');
+const { statusParcela, diasEmAtraso } = require('../lib/parcelaUtil');
 
 // Quem precisa de atenção primeiro aparece primeiro na lista — Inadimplente
 // no topo, Bom Pagador por último. Dentro do mesmo score, ordem alfabética.
@@ -30,10 +30,16 @@ async function listar(negocioId, { busca, incluirInativos } = {}) {
   }
 
   return clientes
-    .map((cliente) => ({
-      ...cliente,
-      score: scoreService.calcularScoreDeParcelas(parcelasPorCliente.get(cliente.id) ?? [], agora),
-    }))
+    .map((cliente) => {
+      const parcelasDoCliente = parcelasPorCliente.get(cliente.id) ?? [];
+      const atrasadas = parcelasDoCliente.filter((p) => statusParcela(p, agora) === 'ATRASADO');
+      return {
+        ...cliente,
+        score: scoreService.calcularScoreDeParcelas(parcelasDoCliente, agora),
+        maiorAtrasoDias:
+          atrasadas.length === 0 ? null : Math.max(...atrasadas.map((p) => diasEmAtraso(p, agora))),
+      };
+    })
     .sort((a, b) => PRIORIDADE_SCORE[a.score] - PRIORIDADE_SCORE[b.score] || a.nome.localeCompare(b.nome));
 }
 

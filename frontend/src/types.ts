@@ -56,6 +56,7 @@ export interface ClienteBasico {
 // separado em vez de só marcar `score` como opcional em todo lugar.
 export interface Cliente extends ClienteBasico {
   score: Score
+  maiorAtrasoDias: number | null
 }
 
 export type StatusParcela = 'PENDENTE' | 'PAGO' | 'ATRASADO'
